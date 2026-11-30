@@ -82,7 +82,9 @@ def test_manifest_hassfest_key_order_and_strings_parity() -> None:
     assert keys[2:] == sorted(keys[2:])
     assert manifest["domain"] == DOMAIN
     assert manifest["name"] == "RF-Devices"
-    assert manifest["version"] == "2.0.0"
+    version = manifest["version"]
+    assert f"## [{version}]" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f'version = "{version}"' in (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
     hacs_cfg = json.loads((REPO_ROOT / "hacs.json").read_text(encoding="utf-8"))
     assert hacs_cfg == {

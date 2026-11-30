@@ -44,24 +44,160 @@ Instead of scattering raw pulse arrays across scripts and automations, each phys
 
 ---
 
-## Hardware & ESPHome Setup
+## Hardware & DIY RF Bridge Build Guide
 
 RF-Devices works with any RF bridge that fires Home Assistant events on receive and exposes a service call on transmit, including:
-- **ESP32 + TI CC1101 Sub-GHz Transceiver** *(recommended for superior sensitivity, configurable frequency, and long range)*
+- **DIY ESP32 + TI CC1101 Sub-GHz Transceiver** *(recommended — exceptional whole-home range, programmable frequency across `315 / 433.92 / 868 / 915 MHz`, and hardware SPI sensitivity)*
 - **Sonoff RF Bridge (R1 / R2)** flashed with ESPHome
-- **ESP8266 / ESP32 + generic SYN115 / SYN480R / FS1000A / SRX882** 433.92 MHz modules
-- **Broadlink / `remote.send_command`** transceivers (via Custom Transceiver mode)
+- **ESP8266 / ESP32 + generic 3-pin `FS1000A` / `SYN115` (TX) & `SRX882` / `SYN480R` (RX)** 433.92 MHz OOK modules
+- **Broadlink RM4 Pro / `remote.send_command`** transceivers (via Custom Transceiver mode)
 
-### Ready-to-Flash ESPHome Configuration
+---
 
-A complete, noise-filtered ESP32 + CC1101 configuration is included in [`examples/esphome_rfbridge433.yaml`](examples/esphome_rfbridge433.yaml):
+### Recommended DIY Bridge: Parts List (Bill of Materials)
 
-1. Create a new device in **ESPHome Device Builder** (for example, `rfbridge433`).
-2. Copy the contents of [`examples/esphome_rfbridge433.yaml`](examples/esphome_rfbridge433.yaml) and set your GPIO pins (`SPI` + `GDO0` TX / `GDO2` RX).
-3. The example configuration automatically:
-   - Exposes `esphome.<node_name>_send_raw_rf` accepting `code` (`int[]`), `retries` (`int`), and `delay_ms` (`int`).
-   - Filters out short 433 MHz static bursts (`x.size() > 20`) and publishes clean raw pulse arrays to `esphome.rf_code_received`.
-4. Flash your ESPHome device and ensure it is connected in **Settings -> Devices & Services -> ESPHome**.
+You can build a high-power, long-range Sub-GHz RF transceiver bridge for under \$15 AUD / \$10 USD with zero soldering required:
+
+| Qty | Component | Recommended Spec / Notes |
+| :---: | :--- | :--- |
+| **1×** | **ESP32 Development Board** | Standard `ESP-WROOM-32` (`ESP32-DevKitC` / `NodeMCU-32S`, 30-pin or 38-pin, USB-C or Micro-USB). Uses hardware RMT + VSPI. |
+| **1×** | **TI CC1101 Transceiver Module (433 MHz)** | Ebyte `E07-M1101D-SMA` (with external quarter-wave whip antenna for maximum range) or standard 8-pin `CC1101 433 MHz` module with coiled spring antenna. *(Pick an `868/915 MHz` or `315 MHz` tuned module if your appliances use those bands.)* |
+| **8×** | **Female-to-Female DuPont Jumper Wires** | `10–15 cm` ribbon jumpers for direct pin header connection (or hookup wire on perfboard). |
+| **1×** | **10 µF – 100 µF Decoupling Capacitor** *(Optional)* | Placed across `3V3` and `GND` near the CC1101 header to smooth peak current spikes during multi-frame TX bursts. |
+| **1×** | **5V USB Power Adapter + Cable + Enclosure** | Standard `5V ≥1A` USB wall adapter and a small vented ABS/3D-printed project box. |
+
+> **⚠️ IMPORTANT — 3.3V ONLY!**  
+> Connect the CC1101 `VCC` pin strictly to the ESP32's **`3V3`** pin — **never** to `5V` / `VIN`. Applying 5V directly to a bare CC1101 module will permanently damage the transceiver IC.
+
+---
+
+### ESP32 ↔ TI CC1101 Wiring Pinout
+
+| CC1101 Pin | Function | ESP32 GPIO | Notes |
+| :--- | :--- | :--- | :--- |
+| **VCC** | `3.3V` Power | **`3V3`** | **3.3V DC only** (do not connect to `5V`/`VIN`) |
+| **GND** | Ground | **`GND`** | Common ground |
+| **SCK / SCLK** | SPI Clock | **`GPIO18`** | Hardware VSPI `CLK` |
+| **MISO / SO** | SPI MISO | **`GPIO19`** | Hardware VSPI `MISO` |
+| **MOSI / SI** | SPI MOSI | **`GPIO23`** | Hardware VSPI `MOSI` |
+| **CSN / CS** | SPI Chip Select | **`GPIO5`** | Hardware VSPI `CS` |
+| **GDO0** | Raw TX Modulation Input | **`GPIO4`** | Driven by ESP32 RMT `remote_transmitter` |
+| **GDO2** | Raw RX Demodulated Output | **`GPIO2`** | Read by ESP32 RMT `remote_receiver` |
+
+---
+
+### Complete Sanitized ESPHome RF Bridge Code
+
+A ready-to-flash configuration is provided in [`examples/esphome_rfbridge433.yaml`](examples/esphome_rfbridge433.yaml) (and shown below) with **zero hardcoded credentials**.
+
+#### 1. Add Placeholders to ESPHome `secrets.yaml`
+
+In **ESPHome Device Builder** -> **Secrets** (`secrets.yaml`), ensure you have entries for your Wi-Fi and API encryption key:
+
+```yaml
+rf_api_encryption_key: "REPLACE_WITH_32_BYTE_BASE64_ESPHOME_API_KEY"
+wifi_ssid: "Your_WiFi_SSID"
+wifi_password: "Your_WiFi_Password"
+rf_fallback_ap_password: "Fallback_Hotspot_Password"
+```
+
+#### 2. Flash `rfbridge433.yaml` to Your ESP32
+
+```yaml
+esphome:
+  name: rfbridge433
+  friendly_name: RFBridge433
+
+esp32:
+  variant: esp32
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret rf_api_encryption_key
+  services:
+    # Universal Raw Transmit Service — auto-detected by RF-Devices (*_send_raw_rf)
+    - service: send_raw_rf
+      variables:
+        code: int[]
+        retries: int
+        delay_ms: int
+      then:
+        - repeat:
+            count: !lambda "return retries;"
+            then:
+              - remote_transmitter.transmit_raw:
+                  code: !lambda "return std::vector<int32_t>(code.begin(), code.end());"
+              - delay: !lambda "return delay_ms;"
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "RFBridge433 Fallback Hotspot"
+    password: !secret rf_fallback_ap_password
+
+captive_portal:
+
+# Hardware VSPI bus connected to the TI CC1101 module
+spi:
+  clk_pin: GPIO18
+  miso_pin: GPIO19
+  mosi_pin: GPIO23
+
+# TI CC1101 Sub-GHz transceiver (supports 315 / 433.92 / 868 / 915 MHz)
+cc1101:
+  cs_pin: GPIO5
+  frequency: 433.92MHz
+
+# RMT Transmitter with automatic half-duplex CC1101 TX -> RX switching
+remote_transmitter:
+  pin: GPIO4  # Wired to CC1101 GDO0
+  carrier_duty_percent: 100%
+  rmt_symbols: 320
+  on_transmit:
+    then:
+      - cc1101.begin_tx:
+  on_complete:
+    then:
+      - cc1101.begin_rx:
+
+# RMT Receiver for universal raw OOK/ASK pulse capture
+remote_receiver:
+  pin: GPIO2  # Wired to CC1101 GDO2
+  dump: raw
+  on_raw:
+    then:
+      # Noise gate: ignore short (<20-edge) ambient 433 MHz static bursts
+      - if:
+          condition:
+            lambda: "return x.size() > 20;"
+          then:
+            - homeassistant.event:
+                event: esphome.rf_code_received
+                data:
+                  protocol: "raw"
+                  code: !lambda |-
+                    std::string res = "[";
+                    for (size_t i = 0; i < x.size(); i++) {
+                      res += std::to_string(x[i]);
+                      if (i < x.size() - 1) res += ", ";
+                    }
+                    res += "]";
+                    return res;
+```
+
+#### How the Bridge Architecture Works
+1. **Auto-Discovery (`*_send_raw_rf`)**: Naming the ESPHome API service `send_raw_rf` registers `esphome.<node_name>_send_raw_rf` in Home Assistant, which **RF-Devices** discovers automatically during setup.
+2. **Half-Duplex CC1101 Switching**: Because a single CC1101 shares one antenna between receive and transmit, `on_transmit` switches the radio into TX (`cc1101.begin_tx`), transmits the signed microsecond pulse array (`[+high_us, -low_us, ...]`) via ESP32 hardware RMT (`rmt_symbols: 320` handles long ceiling-fan & awning frames), and `on_complete` immediately returns the CC1101 to continuous RX (`cc1101.begin_rx`).
+3. **RF Static Noise Gate (`x.size() > 20`)**: Unfiltered 433 MHz receivers constantly output random 1–5 edge noise spikes. Requiring `> 20` transitions filters out ambient RF static at the edge so your Home Assistant event bus stays completely quiet until a real remote or sensor transmits.
+4. **Using Separate 3-Pin TX/RX Modules Instead of CC1101**: If you use standalone 3-pin OOK modules (such as `SYN115`/`FS1000A` TX + `SRX882` RX) or a **Sonoff RF Bridge**, simply omit the `spi:`, `cc1101:`, and `on_transmit:`/`on_complete:` blocks and set `remote_transmitter.pin` and `remote_receiver.pin` to your board's TX/RX GPIOs.
 
 ---
 

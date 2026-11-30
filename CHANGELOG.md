@@ -5,6 +5,12 @@ All notable changes to **RF-Devices** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-11-30
+
+### Documentation
+- Expanded `README.md` with a complete DIY ESP32 + TI CC1101 RF Bridge hardware guide, parts list (Bill of Materials), 3.3V safety warning, pin-by-pin wiring table, inline sanitized ESPHome configuration + `secrets.yaml` template, and half-duplex RMT/noise-gate architecture notes.
+- Updated `examples/esphome_rfbridge433.yaml` comments and made ESP32 rev 3.1 IRAM settings opt-in so standard ESP32 DevKit v1 boards boot out-of-the-box, with zero personal or sensitive data.
+
 ## [2.0.0] - 2026-11-30
 
 ### Added

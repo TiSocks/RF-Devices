@@ -1,6 +1,20 @@
-# ESPHome Example for RF-Devices (ESP32 + TI CC1101 433.92 MHz Transceiver)
-# Exposes `esphome.rfbridge433_send_raw_rf` (auto-detected by RF-Devices)
-# and forwards filtered RF packets to `esphome.rf_code_received`.
+# ============================================================================
+# RF-Devices — Reference ESPHome 433.92 MHz Sub-GHz Bridge Configuration
+# Hardware: ESP32 (ESP-WROOM-32) + TI CC1101 Transceiver Module (3.3V ONLY!)
+#
+# What this configuration provides for Home Assistant:
+#   1. Auto-discovered TX service: `esphome.rfbridge433_send_raw_rf`
+#      Accepts `code` (int[]), `retries` (int), and `delay_ms` (int).
+#   2. Filtered raw RX event bus stream: `esphome.rf_code_received`
+#      Suppresses short (<20-edge) 433 MHz background static bursts.
+#   3. Automatic half-duplex CC1101 TX/RX state switching via ESP32 RMT.
+#
+# Required entries in your ESPHome `secrets.yaml`:
+#   rf_api_encryption_key: "<32-byte-base64-key>"
+#   wifi_ssid: "YourWiFiSSID"
+#   wifi_password: "YourWiFiPassword"
+#   rf_fallback_ap_password: "FallbackHotspotPassword"
+# ============================================================================
 
 esphome:
   name: rfbridge433
@@ -10,9 +24,10 @@ esp32:
   variant: esp32
   framework:
     type: esp-idf
-    advanced:
-      minimum_chip_revision: "3.1"
-      sram1_as_iram: true
+    # Optional optimisation for newer ESP32-D0WD-V3 (chip revision >= 3.1) boards:
+    # advanced:
+    #   minimum_chip_revision: "3.1"
+    #   sram1_as_iram: true
 
 logger:
 
@@ -20,7 +35,7 @@ api:
   encryption:
     key: !secret rf_api_encryption_key
   services:
-    # Universal Raw Transmit Service auto-detected by RF-Devices (`*_send_raw_rf`)
+    # Universal Raw Transmit Service — auto-detected by RF-Devices (`*_send_raw_rf`)
     - service: send_raw_rf
       variables:
         code: int[]
@@ -31,6 +46,7 @@ api:
             count: !lambda "return retries;"
             then:
               - remote_transmitter.transmit_raw:
+                  # Convert ESPHome API vector into std::vector<int32_t> for RMT
                   code: !lambda "return std::vector<int32_t>(code.begin(), code.end());"
               - delay: !lambda "return delay_ms;"
 
@@ -41,25 +57,25 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:
-    ssid: RFBridge433 Fallback Hotspot
+    ssid: "RFBridge433 Fallback Hotspot"
     password: !secret rf_fallback_ap_password
 
 captive_portal:
 
-# SPI bus required by the TI CC1101 module
+# Hardware VSPI bus connected to the TI CC1101 module
 spi:
   clk_pin: GPIO18
   miso_pin: GPIO19
   mosi_pin: GPIO23
 
-# CC1101 Sub-GHz transceiver configuration
+# TI CC1101 Sub-GHz transceiver (supports 315 / 433.92 / 868 / 915 MHz)
 cc1101:
   cs_pin: GPIO5
   frequency: 433.92MHz
 
-# Transmitter handling automatic CC1101 TX/RX state switching
+# RMT Transmitter with automatic CC1101 TX -> RX mode switching
 remote_transmitter:
-  pin: GPIO4  # Connect to GDO0 on the CC1101
+  pin: GPIO4  # Wired to CC1101 GDO0
   carrier_duty_percent: 100%
   rmt_symbols: 320
   on_transmit:
@@ -69,13 +85,13 @@ remote_transmitter:
     then:
       - cc1101.begin_rx:
 
-# Receiver for universal raw RF capture
+# RMT Receiver for universal raw OOK/ASK pulse capture
 remote_receiver:
-  pin: GPIO2  # Connect to GDO2 on the CC1101
+  pin: GPIO2  # Wired to CC1101 GDO2
   dump: raw
   on_raw:
     then:
-      # Ignore short <20-edge 433 MHz background static bursts
+      # Noise gate: ignore short (<20-edge) ambient 433 MHz static bursts
       - if:
           condition:
             lambda: "return x.size() > 20;"
