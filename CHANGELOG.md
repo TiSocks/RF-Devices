@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to **RF-Devices** are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [2.0.0] - 2026-11-30
+
+### Added
+- Renamed and restructured integration into **RF-Devices** (`custom_components/rf_devices/`) for HACS Default Store compatibility.
+- Added MIT `LICENSE` (`Copyright (c) 2026 TiSocks`).
+- Added `diagnostics.py` (`async_get_config_entry_diagnostics`) to export structured config entry data, options, and entity counts from the Home Assistant UI.
+- Added `strings.json`, synchronized `translations/en.json` (including `options.error` and entity `state_attributes` translations), and `icons.json` (`mdi:remote`, `mdi:access-point`, `mdi:access-point-off`, `mdi:radio-tower`).
+- Added automated GitHub Actions workflows:
+  - `.github/workflows/validate.yml` running `hassfest`, `hacs/action`, `ruff`, version/translation sync checks, and `pytest`.
+  - `.github/workflows/release.yml` enforcing strict pre-tag parity across the Git tag, `manifest.json`, and `CHANGELOG.md` before publishing GitHub Releases.
+- Added unit test suite (`tests/test_init.py`, `tests/test_config_flow.py`, `tests/test_entities.py`, `tests/test_diagnostics.py`) and `pyproject.toml`.
+
+### Changed
+- **Breaking (Domain Rename)**: Integration domain changed from `rf_entities` to `rf_devices`, learned code event renamed to `rf_devices_learned_code`, default device name updated to `"RF Device"`, and device manufacturer updated to `"RF-Devices"`. Deterministic entity unique IDs (`<entry_id>_button_<slug>`, `<entry_id>_binary_<slug>`, `<entry_id>_sensor_<slug>`) are preserved.
+- Updated `DeviceInfo` imports across `button.py`, `binary_sensor.py`, and `sensor.py` to `homeassistant.helpers.device_registry.DeviceInfo`.
+- Updated `hacs.json` minimum Home Assistant version to `2024.8.0`.
+- Lowered per-press button transmission log verbosity from `INFO` to `DEBUG` and moved `json` imports to module top.
+
+### Fixed
+- Fixed Home Assistant 2024.8+ `async_show_progress` compliance in `OptionsFlow` by passing `progress_task=self._learn_task` and letting Home Assistant's `FlowManager` `done_callback` advance the flow cleanly without duplicate `async_configure` calls.
+- Fixed entity deletion in `OptionsFlow` (`delete_entity`) so removed buttons and sensors are immediately purged from Home Assistant's `entity_registry` instead of remaining as orphaned `unavailable` entities.
+- Unified slug generation across `add_button` and `add_sensor` using `homeassistant.util.slugify` with automatic suffix deduplication (`_2`, `_3`, ...).
+- Fixed `RFBinarySensorEntity` teardown to cancel pending `_cancel_auto_off` timers inside `async_will_remove_from_hass`.
+- Fixed empty-entity options menu fallback so the action selector remains interactive when displaying `no_entities_to_delete`.
+
+### Removed
+- Removed `.github/workflows/update_version.yml` post-release commit mutation workflow that caused tag archives to ship with stale `manifest.json` versions.
+- Removed legacy root development scratch scripts and invalid JPEG-disguised-as-PNG icon files.
+- Removed unused imports and dead service schemas from `__init__.py` and `const.py`, and ensured `hass.data[DOMAIN]` is popped cleanly when the last config entry unloads.
+
+## [1.4.4] - 2026-06-26
+
+### Fixed
+- Updated GitHub Actions permissions and `manifest.json` version synchronization for `v1.4.4`.
+- Added `.gitignore` for Python caches and local virtual environments.
+
+## [1.4.3] - 2026-06-26
+
+### Changed
+- Updated `manifest.json` metadata, documentation README, and rapid-fire button learning workflow from the `v1.4.x` series.
+- Added ESPHome CC1101 raw RF bridge example configuration (`examples/esphome_rfbridge433.yaml`).
+
+## [1.0.0] - 2026-06-26
+
+### Added
+- Initial release of Universal RF Entities (`rf_entities`) with UI `ConfigFlow`/`OptionsFlow`, virtual RF buttons, binary sensors, and state sensors for ESPHome and `remote.send_command` RF bridges.

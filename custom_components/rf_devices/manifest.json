@@ -1,0 +1,12 @@
+{
+  "domain": "rf_devices",
+  "name": "RF-Devices",
+  "codeowners": ["@TiSocks"],
+  "config_flow": true,
+  "documentation": "https://github.com/TiSocks/RF-Devices",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/TiSocks/RF-Devices/issues",
+  "requirements": [],
+  "version": "2.0.0"
+}

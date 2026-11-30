@@ -1,0 +1,148 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Create RF Device",
+        "description": "Configure a new virtual RF device. ESPHome bridges exposing a send_raw_rf action are detected automatically.",
+        "data": {
+          "device_name": "Device Name",
+          "bridge_service": "Detected ESPHome RF Bridge",
+          "tx_retries": "Transmission Retries",
+          "tx_delay_ms": "Delay Between Retries (ms)"
+        }
+      },
+      "custom": {
+        "title": "Custom Transceiver Configuration",
+        "description": "Specify your custom transmission service and receiver event name.",
+        "data": {
+          "tx_service": "Custom TX Service",
+          "rx_event": "Receiver Event"
+        }
+      }
+    },
+    "error": {
+      "invalid_service": "Enter a valid Home Assistant service in domain.service format.",
+      "missing_transceiver": "Specify either a remote transceiver entity or a custom TX service."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Manage RF Device",
+        "description": "Choose an action to manage buttons, sensors, RF code learning, or transceiver settings for this device.",
+        "data": {
+          "action": "Action"
+        }
+      },
+      "add_button": {
+        "title": "Add Button",
+        "description": "Create a new RF transmitter button entity.",
+        "data": {
+          "name": "Button Name",
+          "code": "RF Code (leave blank to learn interactively)",
+          "learn_code_now": "Learn RF Code Now"
+        }
+      },
+      "add_sensor": {
+        "title": "Add Sensor",
+        "description": "Create an RF binary sensor or state sensor entity. Binary sensors support separate ON/OFF RF codes and an optional auto-off timer.",
+        "data": {
+          "name": "Sensor Name",
+          "type": "Sensor Type",
+          "state_on_code": "ON RF Code",
+          "state_off_code": "OFF RF Code",
+          "auto_off_sec": "Auto-Off Delay (seconds, Binary Sensor only)"
+        }
+      },
+      "delete_entity": {
+        "title": "Remove Entity",
+        "description": "Select a button or sensor entity to remove from this RF device.",
+        "data": {
+          "entity_id": "Entity"
+        }
+      },
+      "edit_transceiver": {
+        "title": "Edit Transceiver Settings",
+        "description": "Update the RF transceiver bridge and transmission retry settings.",
+        "data": {
+          "bridge_service": "Detected ESPHome RF Bridge",
+          "tx_retries": "Transmission Retries",
+          "tx_delay_ms": "Delay Between Retries (ms)"
+        }
+      },
+      "learn_command": {
+        "title": "Learn RF Code",
+        "description": "Select the entity to program with a captured RF signal.",
+        "data": {
+          "entity_id": "Target Entity"
+        }
+      },
+      "learn_progress": {
+        "title": "Listening for RF Signal"
+      },
+      "learn_timeout": {
+        "title": "Learning Timed Out",
+        "description": "{error}"
+      },
+      "learn_success": {
+        "title": "RF Code Captured",
+        "description": "Captured code: {code}\nProtocol: {protocol}\n\nSelect Submit to save."
+      },
+      "custom_options": {
+        "title": "Custom Transceiver Configuration",
+        "description": "Specify your custom transmission service and receiver event name.",
+        "data": {
+          "tx_service": "Custom TX Service",
+          "rx_event": "Receiver Event"
+        }
+      },
+      "add_another": {
+        "title": "Button Created",
+        "description": "Your button has been saved. Would you like to add another button right away?",
+        "data": {
+          "next_action": "Next Action"
+        }
+      }
+    },
+    "error": {
+      "already_exists": "An entity with this name already exists on this RF device.",
+      "invalid_service": "Enter a valid Home Assistant service in domain.service format.",
+      "no_entities_to_delete": "No buttons or sensors are configured on this RF device yet."
+    },
+    "progress": {
+      "listening_for_rf": "Press the button on your physical RF remote or trigger your RF sensor now. Waiting up to 30 seconds for a signal..."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "rf_binary_sensor": {
+        "state_attributes": {
+          "last_code": {
+            "name": "Last RF code"
+          },
+          "last_protocol": {
+            "name": "Last protocol"
+          },
+          "last_pulse_length": {
+            "name": "Last pulse length"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "rf_sensor": {
+        "state_attributes": {
+          "last_code": {
+            "name": "Last RF code"
+          },
+          "last_protocol": {
+            "name": "Last protocol"
+          },
+          "last_pulse_length": {
+            "name": "Last pulse length"
+          }
+        }
+      }
+    }
+  }
+}

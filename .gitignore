@@ -1,11 +1,25 @@
-# Python caches, test state & secrets
+# Python virtual environments & caches
+.venv/
+venv/
 __pycache__/
 *.py[cod]
+*$py.class
+
+# Testing, linting & type-checking caches
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-.venv/
-venv/
+.coverage
+coverage.xml
+htmlcov/
+
+# Build & release artifacts
+build/
+dist/
+*.egg-info/
+*.zip
+
+# Local secrets & OS / editor state
 .env
 .env.*
 secrets.yaml

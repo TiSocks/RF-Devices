@@ -1,5 +1,6 @@
-# Board: Generic ESP32 Board (Generic)
-# Definition: definitions/boards/generic-esp32/manifest.yaml
+# ESPHome Example for RF-Devices (ESP32 + TI CC1101 433.92 MHz Transceiver)
+# Exposes `esphome.rfbridge433_send_raw_rf` (auto-detected by RF-Devices)
+# and forwards filtered RF packets to `esphome.rf_code_received`.
 
 esphome:
   name: rfbridge433
@@ -19,21 +20,19 @@ api:
   encryption:
     key: !secret rf_api_encryption_key
   services:
-    # Universal Raw Transmit Service
-    # Variable renamed to 'code' so the HA integration can auto-map learned arrays
+    # Universal Raw Transmit Service auto-detected by RF-Devices (`*_send_raw_rf`)
     - service: send_raw_rf
       variables:
         code: int[]
         retries: int
         delay_ms: int
       then:
-        - repeat: 
-            count: !lambda 'return retries;'
+        - repeat:
+            count: !lambda "return retries;"
             then:
               - remote_transmitter.transmit_raw:
-                  # This standardizes the array format so the compiler doesn't panic
-                  code: !lambda 'return std::vector<int32_t>(code.begin(), code.end());'
-              - delay: !lambda 'return delay_ms;'
+                  code: !lambda "return std::vector<int32_t>(code.begin(), code.end());"
+              - delay: !lambda "return delay_ms;"
 
 ota:
   - platform: esphome
@@ -47,20 +46,20 @@ wifi:
 
 captive_portal:
 
-# Define the SPI bus required by the CC1101 module
+# SPI bus required by the TI CC1101 module
 spi:
   clk_pin: GPIO18
   miso_pin: GPIO19
   mosi_pin: GPIO23
 
-# Configure the CC1101 transceiver
+# CC1101 Sub-GHz transceiver configuration
 cc1101:
   cs_pin: GPIO5
-  frequency: 433.92MHz # Standard 433 frequency
+  frequency: 433.92MHz
 
-# Set up the transmitter to handle CC1101 state switching
+# Transmitter handling automatic CC1101 TX/RX state switching
 remote_transmitter:
-  pin: GPIO4 # Connect this to GDO0 on the CC1101
+  pin: GPIO4  # Connect to GDO0 on the CC1101
   carrier_duty_percent: 100%
   rmt_symbols: 320
   on_transmit:
@@ -70,19 +69,16 @@ remote_transmitter:
     then:
       - cc1101.begin_rx:
 
-# Set up the receiver for Universal Raw capture
+# Receiver for universal raw RF capture
 remote_receiver:
-  pin: GPIO2 # Connect this to GDO2 on the CC1101
-  dump: raw 
-  
-  # Forward Raw codes to Home Assistant
+  pin: GPIO2  # Connect to GDO2 on the CC1101
+  dump: raw
   on_raw:
     then:
-      # OPTIMIZATION: Only forward signals with more than 20 edges.
-      # This prevents background 433MHz static noise from flooding Home Assistant.
+      # Ignore short <20-edge 433 MHz background static bursts
       - if:
           condition:
-            lambda: 'return x.size() > 20;'
+            lambda: "return x.size() > 20;"
           then:
             - homeassistant.event:
                 event: esphome.rf_code_received

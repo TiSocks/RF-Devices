@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. v2.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Verify Version & Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - name: Verify tag matches manifest.json and CHANGELOG.md
+        id: verify
+        env:
+          RAW_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "${RAW_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '${RAW_TAG}' must follow strict vMAJOR.MINOR.PATCH format (e.g. v2.0.0)."
+            exit 1
+          fi
+
+          TAG_VERSION="${RAW_TAG#v}"
+          MANIFEST_VERSION="$(jq -r '.version' custom_components/rf_devices/manifest.json)"
+
+          if [[ "${TAG_VERSION}" != "${MANIFEST_VERSION}" ]]; then
+            echo "::error::Tag version '${TAG_VERSION}' does not match custom_components/rf_devices/manifest.json version '${MANIFEST_VERSION}'! Bump manifest.json BEFORE tagging."
+            exit 1
+          fi
+
+          if ! grep -Eq "^## \[${TAG_VERSION}\](\s|-|$)" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md does not contain a '## [${TAG_VERSION}]' entry! Update CHANGELOG.md BEFORE tagging."
+            exit 1
+          fi
+
+          echo "version=${TAG_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${RAW_TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          RELEASE_VERSION: ${{ steps.verify.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["RELEASE_VERSION"]
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          pattern = re.compile(
+              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)",
+              re.MULTILINE | re.DOTALL,
+          )
+          match = pattern.search(changelog)
+          if not match or not match.group(1).strip():
+              raise SystemExit(f"Failed to extract non-empty release notes for [{version}] from CHANGELOG.md")
+          Path("RELEASE_NOTES.md").write_text(match.group(1).strip() + "\n", encoding="utf-8")
+          PY
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.verify.outputs.tag }}
+          name: "v${{ steps.verify.outputs.version }}"
+          body_path: RELEASE_NOTES.md
+          draft: false
+          prerelease: false

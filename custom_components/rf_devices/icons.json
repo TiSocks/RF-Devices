@@ -1,0 +1,22 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "rf_binary_sensor": {
+        "default": "mdi:access-point",
+        "state": {
+          "off": "mdi:access-point-off"
+        }
+      }
+    },
+    "button": {
+      "rf_button": {
+        "default": "mdi:remote"
+      }
+    },
+    "sensor": {
+      "rf_sensor": {
+        "default": "mdi:radio-tower"
+      }
+    }
+  }
+}

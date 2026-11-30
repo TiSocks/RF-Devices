@@ -1,5 +1,5 @@
 {
-  "name": "Universal RF Entities",
-  "render_readme": true,
-  "hacs": "1.6.0"
+  "name": "RF-Devices",
+  "homeassistant": "2024.8.0",
+  "render_readme": true
 }

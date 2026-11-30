@@ -1,0 +1,75 @@
+name: Validate
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    name: Hassfest Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Hassfest
+        uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run HACS Action
+        uses: hacs/action@main
+        with:
+          category: integration
+
+  lint-and-test:
+    name: Ruff, Version Sync & Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+
+      - name: Verify manifest.json, strings.json, and CHANGELOG.md consistency
+        run: |
+          MANIFEST_VERSION="$(jq -r '.version' custom_components/rf_devices/manifest.json)"
+          if [[ -z "${MANIFEST_VERSION}" || "${MANIFEST_VERSION}" == "null" ]]; then
+            echo "::error::manifest.json is missing a valid version field."
+            exit 1
+          fi
+          if ! grep -Eq "^## \[${MANIFEST_VERSION}\](\s|-|$)" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md is missing a '## [${MANIFEST_VERSION}]' release section matching manifest.json."
+            exit 1
+          fi
+          if ! diff -u custom_components/rf_devices/strings.json custom_components/rf_devices/translations/en.json; then
+            echo "::error::strings.json and translations/en.json are out of sync."
+            exit 1
+          fi
+          echo "Verified manifest version ${MANIFEST_VERSION} matches CHANGELOG.md and translations."
+
+      - name: Install test dependencies
+        run: uv sync --group dev
+
+      - name: Run Ruff linter
+        run: uv run --group dev ruff check .
+
+      - name: Run Pytest suite
+        run: uv run --group dev pytest

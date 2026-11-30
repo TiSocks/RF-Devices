@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["custom_components/rf_devices"]
+
+[project]
+name = "rf-devices"
+version = "2.0.0"
+description = "Home Assistant custom integration for managing 433 MHz / Sub-GHz RF devices, buttons, and sensors via ESPHome or custom RF bridges"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.urls]
+"Homepage" = "https://github.com/TiSocks/RF-Devices"
+"Bug Tracker" = "https://github.com/TiSocks/RF-Devices/issues"
+"Documentation" = "https://github.com/TiSocks/RF-Devices#readme"
+
+[dependency-groups]
+dev = [
+    "homeassistant>=2024.8.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+filterwarnings = [
+    'error::DeprecationWarning:custom_components\.rf_devices(\.|$)',
+    'error::PendingDeprecationWarning:custom_components\.rf_devices(\.|$)',
+]
+addopts = [
+    "-p", "no:respx",
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "B",
+    "C4",
+    "E",
+    "F",
+    "I",
+    "PIE",
+    "RET",
+    "RUF",
+    "SIM",
+    "UP",
+    "W",
+]
+ignore = [
+    "E501",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["custom_components.rf_devices"]
