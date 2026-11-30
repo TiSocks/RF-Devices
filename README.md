@@ -88,7 +88,7 @@ You can build a high-power, long-range Sub-GHz RF transceiver bridge for under \
 
 ### Complete Sanitized ESPHome RF Bridge Code
 
-A ready-to-flash configuration is provided in [`examples/esphome_rfbridge433.yaml`](examples/esphome_rfbridge433.yaml) (and shown below) with **zero hardcoded credentials**.
+A ready-to-flash configuration is provided in [`examples/esphome_rfbridge433.yaml`](examples/esphome_rfbridge433.yaml) (and shown below).
 
 #### 1. Add Placeholders to ESPHome `secrets.yaml`
 
