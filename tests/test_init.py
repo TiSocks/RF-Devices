@@ -98,8 +98,16 @@ def test_manifest_hassfest_key_order_and_strings_parity() -> None:
         (INTEGRATION_DIR / "translations" / "en.json").read_text(encoding="utf-8")
     )
     assert strings == en_translations
+    assert "missing_transceiver" in strings["config"]["error"]
+    assert "missing_transceiver" in strings["options"]["error"]
     assert "no_entities_to_delete" in strings["options"]["error"]
     assert "listening_for_rf" in strings["options"]["progress"]
+    assert set(strings["exceptions"]) == {
+        "no_code_configured",
+        "invalid_tx_service",
+        "missing_transceiver_entity",
+        "send_failed",
+    }
 
     icons = json.loads((INTEGRATION_DIR / "icons.json").read_text(encoding="utf-8"))
     assert set(icons["entity"]) == {"binary_sensor", "button", "sensor"}

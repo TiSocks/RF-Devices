@@ -5,6 +5,15 @@ All notable changes to **RF-Devices** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.2] - 2026-12-09
+
+### Fixed
+- Added a `remote` domain `EntitySelector` (`transceiver_entity`) to both the `Custom` config flow step and the `custom_options` options flow step, with `missing_transceiver` validation when `remote.send_command` is selected and automatic cleanup when switching back to an ESPHome bridge.
+- Raised `ServiceValidationError` (for missing learned code, invalid `tx_service` format, or missing `remote` transceiver entity) and `HomeAssistantError` (for failed transmit service calls) in `RFButtonEntity.async_press` instead of logging and silently returning, with full translated exception messages in `strings.json` and `translations/en.json`.
+
+### Security
+- Redacted `code`, `state_on_code`, and `state_off_code` values in `async_get_config_entry_diagnostics` using Home Assistant's `async_redact_data` helper so fixed RF codes are not exposed in downloaded diagnostics.
+
 ## [2.0.1] - 2026-11-30
 
 ### Documentation

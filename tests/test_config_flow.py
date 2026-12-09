@@ -33,12 +33,14 @@ from custom_components.rf_devices.const import (
     CONF_SENSOR_STATE_ON_CODE,
     CONF_SENSOR_TYPE,
     CONF_SENSORS,
+    CONF_TRANSCEIVER_ENTITY,
     CONF_TX_DELAY_MS,
     CONF_TX_RETRIES,
     CONF_TX_SERVICE,
     CUSTOM_BRIDGE_OPTION,
     DEFAULT_DEVICE_NAME,
     DEFAULT_RX_EVENT,
+    DEFAULT_TX_SERVICE,
     DOMAIN,
     EVENT_LEARNED_CODE,
     SENSOR_TYPE_BINARY,
@@ -121,7 +123,7 @@ async def test_config_flow_user_auto_detects_esphome_and_defaults_name(
 async def test_config_flow_custom_transceiver_and_service_validation(
     hass: MagicMock,
 ) -> None:
-    """Verify custom bridge step validates domain.service format before creating entry."""
+    """Verify custom bridge step validates domain.service and remote entity selection."""
     flow = RFDevicesConfigFlow()
     flow.hass = hass
 
@@ -142,15 +144,41 @@ async def test_config_flow_custom_transceiver_and_service_validation(
     assert invalid["type"] is FlowResultType.FORM
     assert invalid["errors"] == {CONF_TX_SERVICE: "invalid_service"}
 
-    valid = await flow.async_step_custom(
+    missing_remote = await flow.async_step_custom(
+        {CONF_TX_SERVICE: DEFAULT_TX_SERVICE, CONF_RX_EVENT: "custom.rf"}
+    )
+    assert missing_remote["type"] is FlowResultType.FORM
+    assert missing_remote["errors"] == {CONF_TRANSCEIVER_ENTITY: "missing_transceiver"}
+
+    valid_remote = await flow.async_step_custom(
+        {
+            CONF_TX_SERVICE: DEFAULT_TX_SERVICE,
+            CONF_TRANSCEIVER_ENTITY: "remote.living_room",
+            CONF_RX_EVENT: "custom.rf_rx",
+        }
+    )
+    assert valid_remote["type"] is FlowResultType.CREATE_ENTRY
+    assert valid_remote["title"] == "Garage Door"
+    assert valid_remote["data"][CONF_TX_SERVICE] == DEFAULT_TX_SERVICE
+    assert valid_remote["data"][CONF_TRANSCEIVER_ENTITY] == "remote.living_room"
+    assert valid_remote["data"][CONF_RX_EVENT] == "custom.rf_rx"
+    assert valid_remote["data"][CONF_TX_RETRIES] == 4
+    assert valid_remote["data"][CONF_TX_DELAY_MS] == 10
+
+    flow2 = RFDevicesConfigFlow()
+    flow2.hass = hass
+    await flow2.async_step_user(
+        {
+            CONF_DEVICE_NAME: "Script Gate",
+            CONF_BRIDGE_SERVICE: CUSTOM_BRIDGE_OPTION,
+        }
+    )
+    valid_script = await flow2.async_step_custom(
         {CONF_TX_SERVICE: "script.send_garage_rf", CONF_RX_EVENT: "custom.rf_rx"}
     )
-    assert valid["type"] is FlowResultType.CREATE_ENTRY
-    assert valid["title"] == "Garage Door"
-    assert valid["data"][CONF_TX_SERVICE] == "script.send_garage_rf"
-    assert valid["data"][CONF_RX_EVENT] == "custom.rf_rx"
-    assert valid["data"][CONF_TX_RETRIES] == 4
-    assert valid["data"][CONF_TX_DELAY_MS] == 10
+    assert valid_script["type"] is FlowResultType.CREATE_ENTRY
+    assert valid_script["data"][CONF_TX_SERVICE] == "script.send_garage_rf"
+    assert valid_script["data"][CONF_TRANSCEIVER_ENTITY] == ""
 
 
 async def test_options_rapid_fire_learn_progress_task_with_real_flow_manager(
@@ -416,12 +444,40 @@ async def test_options_edit_transceiver_standard_and_custom(
     )
     assert bad_res["errors"] == {CONF_TX_SERVICE: "invalid_service"}
 
+    missing_remote_res = await manager.async_configure(
+        init1["flow_id"],
+        {CONF_TX_SERVICE: DEFAULT_TX_SERVICE, CONF_RX_EVENT: "custom.rf_event"},
+    )
+    assert missing_remote_res["errors"] == {
+        CONF_TRANSCEIVER_ENTITY: "missing_transceiver"
+    }
+
     ok_res = await manager.async_configure(
         init1["flow_id"],
-        {CONF_TX_SERVICE: "remote.send_command", CONF_RX_EVENT: "custom.rf_event"},
+        {
+            CONF_TX_SERVICE: DEFAULT_TX_SERVICE,
+            CONF_TRANSCEIVER_ENTITY: "remote.living_room",
+            CONF_RX_EVENT: "custom.rf_event",
+        },
     )
     assert ok_res["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.data[CONF_TX_SERVICE] == "remote.send_command"
+    assert entry.data[CONF_TX_SERVICE] == DEFAULT_TX_SERVICE
+    assert entry.data[CONF_TRANSCEIVER_ENTITY] == "remote.living_room"
     assert entry.data[CONF_RX_EVENT] == "custom.rf_event"
     assert entry.data[CONF_TX_RETRIES] == 6
     assert entry.data[CONF_TX_DELAY_MS] == 30
+
+    # Switching back to an auto-detected ESPHome bridge clears stale transceiver_entity
+    init2 = await manager.async_init(entry.entry_id)
+    await manager.async_configure(init2["flow_id"], {"action": "edit_transceiver"})
+    reset_res = await manager.async_configure(
+        init2["flow_id"],
+        {
+            CONF_BRIDGE_SERVICE: "esphome.rfbridge433_send_raw_rf",
+            CONF_TX_RETRIES: 3,
+            CONF_TX_DELAY_MS: 15,
+        },
+    )
+    assert reset_res["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_TX_SERVICE] == "esphome.rfbridge433_send_raw_rf"
+    assert entry.data[CONF_TRANSCEIVER_ENTITY] == ""

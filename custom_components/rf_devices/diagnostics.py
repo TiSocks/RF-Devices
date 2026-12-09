@@ -2,12 +2,26 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Final
 
+from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_BUTTONS, CONF_SENSORS, DOMAIN
+from .const import (
+    CONF_BUTTON_CODE,
+    CONF_BUTTONS,
+    CONF_SENSOR_STATE_OFF_CODE,
+    CONF_SENSOR_STATE_ON_CODE,
+    CONF_SENSORS,
+    DOMAIN,
+)
+
+TO_REDACT: Final = {
+    CONF_BUTTON_CODE,
+    CONF_SENSOR_STATE_ON_CODE,
+    CONF_SENSOR_STATE_OFF_CODE,
+}
 
 
 async def async_get_config_entry_diagnostics(
@@ -23,8 +37,8 @@ async def async_get_config_entry_diagnostics(
             "entry_id": entry.entry_id,
             "title": entry.title,
             "version": entry.version,
-            "data": dict(entry.data),
-            "options": dict(entry.options),
+            "data": async_redact_data(entry.data, TO_REDACT),
+            "options": async_redact_data(entry.options, TO_REDACT),
         },
         "summary": {
             "loaded": bool(runtime_entry),

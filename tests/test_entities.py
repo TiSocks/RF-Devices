@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.rf_devices import async_setup_entry
 from custom_components.rf_devices.binary_sensor import (
@@ -181,6 +182,81 @@ async def test_button_entity_integer_dict_and_remote_send_command_modes(
         },
         blocking=True,
     )
+
+
+async def test_button_entity_raises_on_invalid_config_and_call_failure(
+    hass: MagicMock,
+) -> None:
+    """Verify button press raises ServiceValidationError / HomeAssistantError on failure."""
+    empty_btn = RFButtonEntity(
+        hass=hass,
+        entry_id="e1",
+        device_name="Gate",
+        slug="unlearned",
+        name="Unlearned",
+        code="",
+        protocol="",
+        pulse_length="",
+        transceiver_config={CONF_TX_SERVICE: "esphome.rfbridge433_send_raw_rf"},
+    )
+    with pytest.raises(ServiceValidationError) as exc_no_code:
+        await empty_btn.async_press()
+    assert exc_no_code.value.translation_domain == DOMAIN
+    assert exc_no_code.value.translation_key == "no_code_configured"
+
+    for bad_service in ("invalid_service", "esphome."):
+        bad_svc_btn = RFButtonEntity(
+            hass=hass,
+            entry_id="e1",
+            device_name="Gate",
+            slug="bad_svc",
+            name="Bad Service",
+            code="12345",
+            protocol="",
+            pulse_length="",
+            transceiver_config={CONF_TX_SERVICE: bad_service},
+        )
+        with pytest.raises(ServiceValidationError) as exc_bad_svc:
+            await bad_svc_btn.async_press()
+        assert exc_bad_svc.value.translation_domain == DOMAIN
+        assert exc_bad_svc.value.translation_key == "invalid_tx_service"
+
+    missing_entity_btn = RFButtonEntity(
+        hass=hass,
+        entry_id="e1",
+        device_name="Broadlink",
+        slug="power",
+        name="Power",
+        code="b64payload==",
+        protocol="",
+        pulse_length="",
+        transceiver_config={
+            CONF_TX_SERVICE: "remote.send_command",
+            CONF_TRANSCEIVER_ENTITY: "",
+        },
+    )
+    with pytest.raises(ServiceValidationError) as exc_missing_entity:
+        await missing_entity_btn.async_press()
+    assert exc_missing_entity.value.translation_domain == DOMAIN
+    assert exc_missing_entity.value.translation_key == "missing_transceiver_entity"
+
+    hass.services.async_call.side_effect = RuntimeError("bridge offline")
+    failing_btn = RFButtonEntity(
+        hass=hass,
+        entry_id="e1",
+        device_name="Gate",
+        slug="open",
+        name="Open",
+        code="[350, -700]",
+        protocol="",
+        pulse_length="",
+        transceiver_config={CONF_TX_SERVICE: "esphome.rfbridge433_send_raw_rf"},
+    )
+    with pytest.raises(HomeAssistantError) as exc_send_failed:
+        await failing_btn.async_press()
+    assert exc_send_failed.value.translation_domain == DOMAIN
+    assert exc_send_failed.value.translation_key == "send_failed"
+    assert isinstance(exc_send_failed.value.__cause__, RuntimeError)
 
 
 async def test_binary_sensor_events_auto_off_and_unload_timer_cancellation(

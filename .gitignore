@@ -25,3 +25,4 @@ dist/
 secrets.yaml
 .DS_Store
 .gemini/
+uv.lock

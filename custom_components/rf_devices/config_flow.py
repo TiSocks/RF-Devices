@@ -14,9 +14,11 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.const import Platform
-from homeassistant.core import Event, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -49,6 +51,7 @@ from .const import (
     DEFAULT_RX_EVENT,
     DEFAULT_TX_DELAY_MS,
     DEFAULT_TX_RETRIES,
+    DEFAULT_TX_SERVICE,
     DOMAIN,
     EVENT_LEARNED_CODE,
     LEARNING_TIMEOUT,
@@ -79,6 +82,46 @@ def _is_valid_service_name(service_name: str) -> bool:
     return bool(domain.strip() and service.strip())
 
 
+def _discover_esphome_bridges(hass: HomeAssistant) -> list[str]:
+    """Discover registered ESPHome raw RF transmit services."""
+    esphome_services = hass.services.async_services().get("esphome", {})
+    bridges = [
+        f"esphome.{service_name}"
+        for service_name in sorted(esphome_services)
+        if service_name.endswith("_send_raw_rf")
+    ]
+    bridges.append(CUSTOM_BRIDGE_OPTION)
+    return bridges
+
+
+def _build_custom_transceiver_schema(
+    tx_service: str = "",
+    rx_event: str = DEFAULT_RX_EVENT,
+    transceiver_entity: str = "",
+) -> vol.Schema:
+    """Build the custom transceiver schema with an optional remote entity selector."""
+    tx_key = (
+        vol.Required(CONF_TX_SERVICE, default=tx_service)
+        if tx_service
+        else vol.Required(CONF_TX_SERVICE)
+    )
+    entity_key = (
+        vol.Optional(
+            CONF_TRANSCEIVER_ENTITY,
+            description={"suggested_value": transceiver_entity},
+        )
+        if transceiver_entity
+        else vol.Optional(CONF_TRANSCEIVER_ENTITY)
+    )
+    return vol.Schema(
+        {
+            tx_key: str,
+            entity_key: EntitySelector(EntitySelectorConfig(domain="remote")),
+            vol.Required(CONF_RX_EVENT, default=rx_event): str,
+        }
+    )
+
+
 class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for RF-Devices."""
 
@@ -89,17 +132,6 @@ class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
         self._new_device_name: str = DEFAULT_DEVICE_NAME
         self._new_device_retries: int = DEFAULT_TX_RETRIES
         self._new_device_delay: int = DEFAULT_TX_DELAY_MS
-
-    def _discover_esphome_bridges(self) -> list[str]:
-        """Discover registered ESPHome raw RF transmit services."""
-        esphome_services = self.hass.services.async_services().get("esphome", {})
-        bridges = [
-            f"esphome.{service_name}"
-            for service_name in sorted(esphome_services)
-            if service_name.endswith("_send_raw_rf")
-        ]
-        bridges.append(CUSTOM_BRIDGE_OPTION)
-        return bridges
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -130,7 +162,7 @@ class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
                 options={CONF_BUTTONS: {}, CONF_SENSORS: {}},
             )
 
-        bridges = self._discover_esphome_bridges()
+        bridges = _discover_esphome_bridges(self.hass)
         schema = vol.Schema(
             {
                 vol.Required(CONF_DEVICE_NAME, default=DEFAULT_DEVICE_NAME): str,
@@ -151,13 +183,19 @@ class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Handle custom transceiver service and event configuration."""
         errors: dict[str, str] = {}
+        tx_service = ""
+        rx_event = DEFAULT_RX_EVENT
+        transceiver_entity = ""
 
         if user_input is not None:
             tx_service = user_input[CONF_TX_SERVICE].strip()
             rx_event = user_input[CONF_RX_EVENT].strip() or DEFAULT_RX_EVENT
+            transceiver_entity = (user_input.get(CONF_TRANSCEIVER_ENTITY) or "").strip()
 
             if not _is_valid_service_name(tx_service):
                 errors[CONF_TX_SERVICE] = "invalid_service"
+            elif tx_service == DEFAULT_TX_SERVICE and not transceiver_entity:
+                errors[CONF_TRANSCEIVER_ENTITY] = "missing_transceiver"
             else:
                 return self.async_create_entry(
                     title=self._new_device_name,
@@ -165,7 +203,11 @@ class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_DEVICE_NAME: self._new_device_name,
                         CONF_TX_SERVICE: tx_service,
                         CONF_RX_EVENT: rx_event,
-                        CONF_TRANSCEIVER_ENTITY: "",
+                        CONF_TRANSCEIVER_ENTITY: (
+                            transceiver_entity
+                            if tx_service == DEFAULT_TX_SERVICE
+                            else ""
+                        ),
                         CONF_TX_RETRIES: self._new_device_retries,
                         CONF_TX_DELAY_MS: self._new_device_delay,
                     },
@@ -174,11 +216,10 @@ class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="custom",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_TX_SERVICE): str,
-                    vol.Required(CONF_RX_EVENT, default=DEFAULT_RX_EVENT): str,
-                }
+            data_schema=_build_custom_transceiver_schema(
+                tx_service=tx_service,
+                rx_event=rx_event,
+                transceiver_entity=transceiver_entity,
             ),
             errors=errors,
         )
@@ -628,6 +669,7 @@ class RFDevicesOptionsFlow(OptionsFlow):
                 {
                     CONF_TX_SERVICE: user_input[CONF_BRIDGE_SERVICE],
                     CONF_RX_EVENT: DEFAULT_RX_EVENT,
+                    CONF_TRANSCEIVER_ENTITY: "",
                     CONF_TX_RETRIES: self._edit_retries,
                     CONF_TX_DELAY_MS: self._edit_delay,
                 }
@@ -639,13 +681,7 @@ class RFDevicesOptionsFlow(OptionsFlow):
                 title="", data=dict(self.config_entry.options)
             )
 
-        esphome_services = self.hass.services.async_services().get("esphome", {})
-        bridges = [
-            f"esphome.{service_name}"
-            for service_name in sorted(esphome_services)
-            if service_name.endswith("_send_raw_rf")
-        ]
-        bridges.append(CUSTOM_BRIDGE_OPTION)
+        bridges = _discover_esphome_bridges(self.hass)
 
         current_tx = self.config_entry.data.get(CONF_TX_SERVICE)
         default_bridge = current_tx if current_tx in bridges else CUSTOM_BRIDGE_OPTION
@@ -678,19 +714,35 @@ class RFDevicesOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Handle custom transceiver service and receiver event in options."""
         errors: dict[str, str] = {}
+        tx_service = str(self.config_entry.data.get(CONF_TX_SERVICE, "") or "")
+        rx_event = str(
+            self.config_entry.data.get(CONF_RX_EVENT, DEFAULT_RX_EVENT)
+            or DEFAULT_RX_EVENT
+        )
+        transceiver_entity = str(
+            self.config_entry.data.get(CONF_TRANSCEIVER_ENTITY, "") or ""
+        )
 
         if user_input is not None:
             tx_service = user_input[CONF_TX_SERVICE].strip()
             rx_event = user_input[CONF_RX_EVENT].strip() or DEFAULT_RX_EVENT
+            transceiver_entity = (user_input.get(CONF_TRANSCEIVER_ENTITY) or "").strip()
 
             if not _is_valid_service_name(tx_service):
                 errors[CONF_TX_SERVICE] = "invalid_service"
+            elif tx_service == DEFAULT_TX_SERVICE and not transceiver_entity:
+                errors[CONF_TRANSCEIVER_ENTITY] = "missing_transceiver"
             else:
                 new_data = dict(self.config_entry.data)
                 new_data.update(
                     {
                         CONF_TX_SERVICE: tx_service,
                         CONF_RX_EVENT: rx_event,
+                        CONF_TRANSCEIVER_ENTITY: (
+                            transceiver_entity
+                            if tx_service == DEFAULT_TX_SERVICE
+                            else ""
+                        ),
                         CONF_TX_RETRIES: self._edit_retries,
                         CONF_TX_DELAY_MS: self._edit_delay,
                     }
@@ -704,19 +756,10 @@ class RFDevicesOptionsFlow(OptionsFlow):
 
         return self.async_show_form(
             step_id="custom_options",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_TX_SERVICE,
-                        default=self.config_entry.data.get(CONF_TX_SERVICE, ""),
-                    ): str,
-                    vol.Required(
-                        CONF_RX_EVENT,
-                        default=self.config_entry.data.get(
-                            CONF_RX_EVENT, DEFAULT_RX_EVENT
-                        ),
-                    ): str,
-                }
+            data_schema=_build_custom_transceiver_schema(
+                tx_service=tx_service,
+                rx_event=rx_event,
+                transceiver_entity=transceiver_entity,
             ),
             errors=errors,
         )

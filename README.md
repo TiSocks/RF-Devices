@@ -223,7 +223,7 @@ remote_receiver:
 
 1. Go to **Settings -> Devices & Services -> Add Integration**.
 2. Search for **RF-Devices**.
-3. Enter a **Device Name** (for example, `Lounge Ceiling Fan`), pick your auto-detected **ESPHome RF Bridge** (or choose `Custom` to specify any Home Assistant TX service and RX event), and adjust **Transmission Retries** (default `3`) and **Delay Between Retries** (default `15 ms`).
+3. Enter a **Device Name** (for example, `Lounge Ceiling Fan`), pick your auto-detected **ESPHome RF Bridge** (or choose `Custom` to specify a TX service, optional `remote.*` transceiver entity when using `remote.send_command`, and RX event), and adjust **Transmission Retries** (default `3`) and **Delay Between Retries** (default `15 ms`).
 4. Click **Submit**. You can add as many virtual RF Devices as you have physical RF appliances.
 
 ### 2. Clone Remote Buttons (Rapid-Fire Wizard)
@@ -244,7 +244,7 @@ remote_receiver:
 
 ## Diagnostics
 
-To inspect or share your configured buttons, sensors, and transceiver parameters:
+To inspect or share your configured buttons, sensors, and transceiver parameters (learned RF codes are automatically redacted as `**REDACTED**` for safe sharing in issues):
 
 1. Navigate to **Settings -> Devices & Services -> RF-Devices**.
 2. Click the three-dot menu next to your device entry and select **Download diagnostics**.

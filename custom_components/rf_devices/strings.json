@@ -16,13 +16,17 @@
         "description": "Specify your custom transmission service and receiver event name.",
         "data": {
           "tx_service": "Custom TX Service",
+          "transceiver_entity": "Remote Transceiver Entity",
           "rx_event": "Receiver Event"
+        },
+        "data_description": {
+          "transceiver_entity": "Required when Custom TX Service is remote.send_command (for example, a Broadlink RM4 Pro remote entity)."
         }
       }
     },
     "error": {
       "invalid_service": "Enter a valid Home Assistant service in domain.service format.",
-      "missing_transceiver": "Specify either a remote transceiver entity or a custom TX service."
+      "missing_transceiver": "Select a remote transceiver entity when using remote.send_command."
     }
   },
   "options": {
@@ -93,7 +97,11 @@
         "description": "Specify your custom transmission service and receiver event name.",
         "data": {
           "tx_service": "Custom TX Service",
+          "transceiver_entity": "Remote Transceiver Entity",
           "rx_event": "Receiver Event"
+        },
+        "data_description": {
+          "transceiver_entity": "Required when Custom TX Service is remote.send_command (for example, a Broadlink RM4 Pro remote entity)."
         }
       },
       "add_another": {
@@ -105,8 +113,8 @@
       }
     },
     "error": {
-      "already_exists": "An entity with this name already exists on this RF device.",
       "invalid_service": "Enter a valid Home Assistant service in domain.service format.",
+      "missing_transceiver": "Select a remote transceiver entity when using remote.send_command.",
       "no_entities_to_delete": "No buttons or sensors are configured on this RF device yet."
     },
     "progress": {
@@ -143,6 +151,20 @@
           }
         }
       }
+    }
+  },
+  "exceptions": {
+    "no_code_configured": {
+      "message": "Button \"{name}\" has no RF code configured; learn a code in device options first."
+    },
+    "invalid_tx_service": {
+      "message": "Invalid transmitter service format: {service}."
+    },
+    "missing_transceiver_entity": {
+      "message": "Cannot call {service} without a remote transceiver entity configured."
+    },
+    "send_failed": {
+      "message": "Failed to send RF code for button \"{name}\": {error}"
     }
   }
 }

@@ -7,7 +7,7 @@ packages = ["custom_components/rf_devices"]
 
 [project]
 name = "rf-devices"
-version = "2.0.1"
+version = "2.0.2"
 description = "Home Assistant custom integration for managing 433 MHz / Sub-GHz RF devices, buttons, and sensors via ESPHome or custom RF bridges"
 readme = "README.md"
 license = "MIT"

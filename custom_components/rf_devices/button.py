@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -101,34 +102,43 @@ class RFButtonEntity(ButtonEntity):
 
     async def async_press(self) -> None:
         """Press the button to transmit the configured RF command."""
+        button_name = str(self._attr_name or self._slug)
         if not self._code:
-            _LOGGER.warning(
-                "Button '%s' pressed but no RF code is configured; learn a code in device options first",
-                self._attr_name,
+            raise ServiceValidationError(
+                f'Button "{button_name}" has no RF code configured; learn a code in device options first.',
+                translation_domain=DOMAIN,
+                translation_key="no_code_configured",
+                translation_placeholders={"name": button_name},
             )
-            return
 
         tx_service: str = (
             self._transceiver_config.get(CONF_TX_SERVICE) or DEFAULT_TX_SERVICE
-        )
-        transceiver_entity: str | None = self._transceiver_config.get(
-            CONF_TRANSCEIVER_ENTITY
-        )
+        ).strip()
+        transceiver_entity: str = (
+            self._transceiver_config.get(CONF_TRANSCEIVER_ENTITY) or ""
+        ).strip()
 
-        if "." not in tx_service:
-            _LOGGER.error("Invalid transmitter service format: %s", tx_service)
-            return
+        domain, sep, service = tx_service.partition(".")
+        domain = domain.strip()
+        service = service.strip()
+        if not sep or not domain or not service:
+            raise ServiceValidationError(
+                f"Invalid transmitter service format: {tx_service}.",
+                translation_domain=DOMAIN,
+                translation_key="invalid_tx_service",
+                translation_placeholders={"service": tx_service},
+            )
 
-        domain, service = tx_service.split(".", 1)
         service_data: dict[str, Any] = {}
 
         if tx_service == DEFAULT_TX_SERVICE:
             if not transceiver_entity:
-                _LOGGER.error(
-                    "Cannot call %s without a transceiver remote entity configured",
-                    DEFAULT_TX_SERVICE,
+                raise ServiceValidationError(
+                    f"Cannot call {DEFAULT_TX_SERVICE} without a remote transceiver entity configured.",
+                    translation_domain=DOMAIN,
+                    translation_key="missing_transceiver_entity",
+                    translation_placeholders={"service": DEFAULT_TX_SERVICE},
                 )
-                return
             service_data["entity_id"] = transceiver_entity
 
             try:
@@ -203,6 +213,9 @@ class RFButtonEntity(ButtonEntity):
                 domain, service, service_data, blocking=True
             )
         except Exception as err:
-            _LOGGER.error(
-                "Failed to send RF code for button '%s': %s", self._attr_name, err
-            )
+            raise HomeAssistantError(
+                f'Failed to send RF code for button "{button_name}": {err}',
+                translation_domain=DOMAIN,
+                translation_key="send_failed",
+                translation_placeholders={"name": button_name, "error": str(err)},
+            ) from err
