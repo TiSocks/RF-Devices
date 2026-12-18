@@ -13,13 +13,13 @@ from homeassistant.const import Platform
 from homeassistant.core import Event, callback
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.rf_devices.config_flow import (
+from custom_components.rf_bridge_devices.config_flow import (
     ACTION_ADD_ANOTHER,
     ACTION_FINISH,
     RFDevicesConfigFlow,
     RFDevicesOptionsFlow,
 )
-from custom_components.rf_devices.const import (
+from custom_components.rf_bridge_devices.const import (
     CONF_BRIDGE_SERVICE,
     CONF_BUTTON_CODE,
     CONF_BUTTON_NAME,
@@ -290,7 +290,7 @@ async def test_options_learn_timeout_recovers_to_init(
         callback(lambda _e: progressed_evt.set()),
     )
 
-    with patch("custom_components.rf_devices.config_flow.LEARNING_TIMEOUT", 0.02):
+    with patch("custom_components.rf_bridge_devices.config_flow.LEARNING_TIMEOUT", 0.02):
         init_res = await manager.async_init(entry.entry_id)
         flow_id = init_res["flow_id"]
         learn_menu = await manager.async_configure(flow_id, {"action": "learn_command"})

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Final
 
-DOMAIN: Final = "rf_devices"
+DOMAIN: Final = "rf_bridge_devices"
 
 # Device metadata
 MANUFACTURER: Final = "RF-Devices"
@@ -49,4 +49,4 @@ CUSTOM_BRIDGE_OPTION: Final = "Custom"
 
 # Learning & internal events
 LEARNING_TIMEOUT: Final = 30
-EVENT_LEARNED_CODE: Final = "rf_devices_learned_code"
+EVENT_LEARNED_CODE: Final = "rf_bridge_devices_learned_code"

@@ -12,20 +12,20 @@ import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from custom_components.rf_devices import async_setup_entry
-from custom_components.rf_devices.binary_sensor import (
+from custom_components.rf_bridge_devices import async_setup_entry
+from custom_components.rf_bridge_devices.binary_sensor import (
     RFBinarySensorEntity,
 )
-from custom_components.rf_devices.binary_sensor import (
+from custom_components.rf_bridge_devices.binary_sensor import (
     async_setup_entry as async_setup_binary_sensor,
 )
-from custom_components.rf_devices.button import (
+from custom_components.rf_bridge_devices.button import (
     RFButtonEntity,
 )
-from custom_components.rf_devices.button import (
+from custom_components.rf_bridge_devices.button import (
     async_setup_entry as async_setup_button,
 )
-from custom_components.rf_devices.const import (
+from custom_components.rf_bridge_devices.const import (
     CONF_BUTTONS,
     CONF_DEVICE_NAME,
     CONF_RX_EVENT,
@@ -41,10 +41,10 @@ from custom_components.rf_devices.const import (
     SENSOR_TYPE_BINARY,
     SENSOR_TYPE_SENSOR,
 )
-from custom_components.rf_devices.sensor import (
+from custom_components.rf_bridge_devices.sensor import (
     RFSensorEntity,
 )
-from custom_components.rf_devices.sensor import (
+from custom_components.rf_bridge_devices.sensor import (
     async_setup_entry as async_setup_sensor,
 )
 
@@ -309,7 +309,7 @@ async def test_binary_sensor_events_auto_off_and_unload_timer_cancellation(
         return cancel_mock
 
     with patch(
-        "custom_components.rf_devices.binary_sensor.async_call_later",
+        "custom_components.rf_bridge_devices.binary_sensor.async_call_later",
         side_effect=_fake_call_later,
     ):
         await sensor.async_added_to_hass()

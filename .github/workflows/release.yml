@@ -35,10 +35,10 @@ jobs:
           fi
 
           TAG_VERSION="${RAW_TAG#v}"
-          MANIFEST_VERSION="$(jq -r '.version' custom_components/rf_devices/manifest.json)"
+          MANIFEST_VERSION="$(jq -r '.version' custom_components/rf_bridge_devices/manifest.json)"
 
           if [[ "${TAG_VERSION}" != "${MANIFEST_VERSION}" ]]; then
-            echo "::error::Tag version '${TAG_VERSION}' does not match custom_components/rf_devices/manifest.json version '${MANIFEST_VERSION}'! Bump manifest.json BEFORE tagging."
+            echo "::error::Tag version '${TAG_VERSION}' does not match custom_components/rf_bridge_devices/manifest.json version '${MANIFEST_VERSION}'! Bump manifest.json BEFORE tagging."
             exit 1
           fi
 

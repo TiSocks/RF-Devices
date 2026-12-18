@@ -17,7 +17,7 @@ from homeassistant.core import EventBus, HassJobType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import frame
 
-from custom_components.rf_devices.const import (
+from custom_components.rf_bridge_devices.const import (
     CONF_DEVICE_NAME,
     CONF_RX_EVENT,
     CONF_TRANSCEIVER_ENTITY,

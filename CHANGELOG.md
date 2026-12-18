@@ -5,6 +5,12 @@ All notable changes to **RF-Devices** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.3] - 2026-12-18
+
+### Changed
+- **Breaking (Domain & Folder Rename)**: Renamed integration domain and directory from `rf_devices` (`custom_components/rf_devices/`) to `rf_bridge_devices` (`custom_components/rf_bridge_devices/`) and updated the learned-code bus event to `rf_bridge_devices_learned_code` to avoid a folder collision with another HACS submission (`hacs/default#11347`).
+- **Upgrade Note for Existing v2.0.x Installs**: Existing `v2.0.0`–`v2.0.2` installations using the `rf_devices` domain will need to remove the old `rf_devices` integration entry (and `<config>/custom_components/rf_devices/` directory if present) and re-add their devices after upgrading to `v2.0.3`. Entity `unique_id` formats (`<entry_id>_button_<slug>`, `<entry_id>_binary_<slug>`, `<entry_id>_sensor_<slug>`) are unchanged.
+
 ## [2.0.2] - 2026-12-09
 
 ### Fixed

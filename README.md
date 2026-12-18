@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="custom_components/rf_devices/brand/dark_logo.png">
-    <img alt="RF-Devices Logo" src="custom_components/rf_devices/brand/logo.png" width="380">
+    <source media="(prefers-color-scheme: dark)" srcset="custom_components/rf_bridge_devices/brand/dark_logo.png">
+    <img alt="RF-Devices Logo" src="custom_components/rf_bridge_devices/brand/logo.png" width="380">
   </picture>
 </p>
 
@@ -28,7 +28,7 @@
 
 ## Overview
 
-**RF-Devices** (`rf_devices`) lets you organise 433 MHz / Sub-GHz RF remotes, ceiling fans, blinds, garage doors, doorbells, contact sensors, and motion detectors as structured **Devices** in Home Assistant — completely from the UI, with **zero YAML** required in Home Assistant.
+**RF-Devices** (`rf_bridge_devices`) lets you organise 433 MHz / Sub-GHz RF remotes, ceiling fans, blinds, garage doors, doorbells, contact sensors, and motion detectors as structured **Devices** in Home Assistant — completely from the UI, with **zero YAML** required in Home Assistant.
 
 Instead of scattering raw pulse arrays across scripts and automations, each physical appliance (for example, *Bedroom Ceiling Fan* or *Driveway Gate*) becomes its own Home Assistant Device with dedicated UI-manageable entities (`button`, `binary_sensor`, and `sensor`), deterministic `unique_id`s, icons, areas, labels, and diagnostics.
 
@@ -212,7 +212,7 @@ remote_receiver:
 ### Option 2: Manual Installation
 
 1. Download the latest release archive from [GitHub Releases](https://github.com/TiSocks/RF-Devices/releases).
-2. Copy the `custom_components/rf_devices` folder into your Home Assistant `<config>/custom_components/rf_devices` directory.
+2. Copy the `custom_components/rf_bridge_devices` folder into your Home Assistant `<config>/custom_components/rf_bridge_devices` directory.
 3. Restart Home Assistant.
 
 ---
@@ -262,14 +262,14 @@ To inspect or share your configured buttons, sensors, and transceiver parameters
 
 ---
 
-## Migrating from `UniversalRFEntities` (`rf_entities` v1.x) to `RF-Devices` (`rf_devices` v2.0.0)
+## Migrating from `v2.0.x` (`rf_devices`) or `v1.x` (`rf_entities`) to `RF-Devices` (`rf_bridge_devices` v2.0.3+)
 
-Version `2.0.0` renames the integration from **Universal RF Entities** (`custom_components/rf_entities`, domain `rf_entities`) to **RF-Devices** (`custom_components/rf_devices`, domain `rf_devices`) for HACS Default Store submission:
+Version `2.0.3` renames the integration domain and folder from `rf_devices` (`custom_components/rf_devices`) to `rf_bridge_devices` (`custom_components/rf_bridge_devices`) to avoid a domain collision with another HACS Default Store submission (following the earlier `v2.0.0` rename from `rf_entities`):
 
-1. **Before removing `v1.x`**, record your existing button/sensor names and RF codes (from `<config>/.storage/core.config_entries` under `"domain": "rf_entities"`).
-2. Remove the legacy **Universal RF Entities** config entries in **Settings -> Devices & Services**, uninstall the old custom repository in HACS, delete `<config>/custom_components/rf_entities/` if still present, and install **RF-Devices** `v2.0.0`.
-3. Recreate your devices via **Add Integration -> RF-Devices** (or, for advanced users migrating `.storage/core.config_entries` while Home Assistant is stopped, changing `"domain": "rf_entities"` to `"domain": "rf_devices"` preserves all entity `unique_id` formats: `<entry_id>_button_<slug>`, `<entry_id>_binary_<slug>`, and `<entry_id>_sensor_<slug>`).
-4. Update any custom automations listening for `rf_entities_learned_code` to `rf_devices_learned_code`.
+1. **Before removing an earlier version**, record your existing button/sensor names and RF codes (or inspect `<config>/.storage/core.config_entries` under `"domain": "rf_devices"` or `"domain": "rf_entities"`).
+2. Remove the legacy config entries in **Settings -> Devices & Services**, delete `<config>/custom_components/rf_devices/` (or `<config>/custom_components/rf_entities/`) if manually installed, and install or update **RF-Devices** `v2.0.3+` (`custom_components/rf_bridge_devices`).
+3. Recreate your devices via **Add Integration -> RF-Devices** (or, for advanced users migrating `.storage/core.config_entries` while Home Assistant is stopped, changing `"domain"` to `"rf_bridge_devices"` preserves all entity `unique_id` formats: `<entry_id>_button_<slug>`, `<entry_id>_binary_<slug>`, and `<entry_id>_sensor_<slug>`).
+4. Update any custom automations listening for `rf_entities_learned_code` or `rf_devices_learned_code` to `rf_bridge_devices_learned_code`.
 
 ---
 

@@ -8,9 +8,9 @@ from unittest.mock import MagicMock
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.config_entries import ConfigEntry
 
-from custom_components.rf_devices import async_setup_entry, async_unload_entry
-from custom_components.rf_devices.const import CONF_BUTTONS, CONF_SENSORS
-from custom_components.rf_devices.diagnostics import async_get_config_entry_diagnostics
+from custom_components.rf_bridge_devices import async_setup_entry, async_unload_entry
+from custom_components.rf_bridge_devices.const import CONF_BUTTONS, CONF_SENSORS
+from custom_components.rf_bridge_devices.diagnostics import async_get_config_entry_diagnostics
 
 
 async def test_config_entry_diagnostics_loaded_and_unloaded(

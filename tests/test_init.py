@@ -9,16 +9,16 @@ from unittest.mock import MagicMock
 
 from homeassistant.config_entries import ConfigEntry
 
-from custom_components.rf_devices import (
+from custom_components.rf_bridge_devices import (
     PLATFORMS,
     async_setup_entry,
     async_unload_entry,
     async_update_listener,
 )
-from custom_components.rf_devices.const import CONF_BUTTONS, DOMAIN
+from custom_components.rf_bridge_devices.const import CONF_BUTTONS, DOMAIN
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-INTEGRATION_DIR = REPO_ROOT / "custom_components" / "rf_devices"
+INTEGRATION_DIR = REPO_ROOT / "custom_components" / "rf_bridge_devices"
 
 
 async def test_setup_and_unload_last_entry_cleans_domain_data(
@@ -80,8 +80,20 @@ def test_manifest_hassfest_key_order_and_strings_parity() -> None:
     keys = list(manifest.keys())
     assert keys[:2] == ["domain", "name"]
     assert keys[2:] == sorted(keys[2:])
+    assert DOMAIN == "rf_bridge_devices"
     assert manifest["domain"] == DOMAIN
     assert manifest["name"] == "RF-Devices"
+    for brand_asset in (
+        "icon.png",
+        "icon@2x.png",
+        "dark_icon.png",
+        "dark_icon@2x.png",
+        "logo.png",
+        "logo@2x.png",
+        "dark_logo.png",
+        "dark_logo@2x.png",
+    ):
+        assert (INTEGRATION_DIR / "brand" / brand_asset).is_file()
     version = manifest["version"]
     assert f"## [{version}]" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert f'version = "{version}"' in (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
