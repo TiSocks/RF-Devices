@@ -5,6 +5,12 @@ All notable changes to **RF-Devices** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-19
+
+### Added
+- **In-Place Legacy Migration Wizard (`rf_entities` & `rf_devices` -> `rf_bridge_devices`)**: Added one-click lossless migration in `ConfigFlow` (`async_step_migrate` + `async_step_import`) and automatic discovery (`async_setup` + `async_step_integration_discovery`) when existing `rf_entities` (`v1.x`) or `rf_devices` (`v2.0.0`–`v2.0.2`) config entries are present.
+- Preserves existing `entity_id`s, learned RF codes, protocols, pulse lengths, transceiver settings, `device_id`s, areas, icons, labels, custom names, and recorder history across both Home Assistant `2024.8`–`2026.7` and `2026.8+`, unloads any still-loaded legacy entries safely before migrating entities and devices, and removes stale legacy config entries automatically.
+
 ## [2.0.3] - 2026-12-18
 
 ### Changed

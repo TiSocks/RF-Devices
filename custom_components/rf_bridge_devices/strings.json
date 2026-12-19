@@ -22,11 +22,22 @@
         "data_description": {
           "transceiver_entity": "Required when Custom TX Service is remote.send_command (for example, a Broadlink RM4 Pro remote entity)."
         }
+      },
+      "migrate": {
+        "title": "Migrate Existing RF Devices",
+        "description": "Found {count} legacy RF device configuration(s): {devices}.\n\nMigrate all existing devices in place (preserving your entity IDs, learned RF codes, areas, and automations), or skip migration to create a new RF device.",
+        "data": {
+          "migrate_action": "Action"
+        }
       }
     },
     "error": {
       "invalid_service": "Enter a valid Home Assistant service in domain.service format.",
       "missing_transceiver": "Select a remote transceiver entity when using remote.send_command."
+    },
+    "abort": {
+      "already_in_progress": "Configuration flow is already in progress.",
+      "no_legacy_entries": "No legacy RF device configurations were found to migrate."
     }
   },
   "options": {

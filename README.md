@@ -262,14 +262,15 @@ To inspect or share your configured buttons, sensors, and transceiver parameters
 
 ---
 
-## Migrating from `v2.0.x` (`rf_devices`) or `v1.x` (`rf_entities`) to `RF-Devices` (`rf_bridge_devices` v2.0.3+)
+## Migrating from `v2.0.x` (`rf_devices`) or `v1.x` (`rf_entities`) to `RF-Devices` (`rf_bridge_devices` v2.1.0+)
 
-Version `2.0.3` renames the integration domain and folder from `rf_devices` (`custom_components/rf_devices`) to `rf_bridge_devices` (`custom_components/rf_bridge_devices`) to avoid a domain collision with another HACS Default Store submission (following the earlier `v2.0.0` rename from `rf_entities`):
+Version `2.0.3` renamed the integration domain and folder from `rf_devices` (`custom_components/rf_devices`) to `rf_bridge_devices` (`custom_components/rf_bridge_devices`) for the HACS Default Store (following the earlier `v2.0.0` rename from `rf_entities`). Starting in **`v2.1.0`**, **RF-Devices** includes a built-in **one-click lossless migration wizard**:
 
-1. **Before removing an earlier version**, record your existing button/sensor names and RF codes (or inspect `<config>/.storage/core.config_entries` under `"domain": "rf_devices"` or `"domain": "rf_entities"`).
-2. Remove the legacy config entries in **Settings -> Devices & Services**, delete `<config>/custom_components/rf_devices/` (or `<config>/custom_components/rf_entities/`) if manually installed, and install or update **RF-Devices** `v2.0.3+` (`custom_components/rf_bridge_devices`).
-3. Recreate your devices via **Add Integration -> RF-Devices** (or, for advanced users migrating `.storage/core.config_entries` while Home Assistant is stopped, changing `"domain"` to `"rf_bridge_devices"` preserves all entity `unique_id` formats: `<entry_id>_button_<slug>`, `<entry_id>_binary_<slug>`, and `<entry_id>_sensor_<slug>`).
-4. Update any custom automations listening for `rf_entities_learned_code` or `rf_devices_learned_code` to `rf_bridge_devices_learned_code`.
+1. **Install or update RF-Devices `v2.1.0+`** from HACS and restart Home Assistant. **Do not delete** your existing `rf_entities` or `rf_devices` entries beforehand.
+2. Go to **Settings -> Devices & Services -> Add Integration -> RF-Devices** (or click **Configure** on the auto-discovered **RF-Devices** card if one appears).
+3. RF-Devices automatically detects your existing `rf_entities` and `rf_devices` configurations and presents **Migrate Existing RF Devices**. Leave **Migrate all existing RF devices (Recommended)** selected and click **Submit**.
+4. All virtual devices, learned RF codes, buttons, sensors, exact `entity_id`s, areas, icons, labels, and automations are migrated in place to `rf_bridge_devices`, and the old legacy config entries are removed automatically.
+5. Delete any leftover `<config>/custom_components/rf_devices/` or `<config>/custom_components/rf_entities/` folder if previously installed manually, and update any custom automations listening for `rf_entities_learned_code` or `rf_devices_learned_code` to `rf_bridge_devices_learned_code`.
 
 ---
 

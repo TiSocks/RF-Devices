@@ -8,6 +8,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import (
+    SOURCE_IMPORT,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
@@ -35,6 +36,7 @@ from .const import (
     CONF_BUTTONS,
     CONF_DEVICE_NAME,
     CONF_LEARN_CODE_NOW,
+    CONF_MIGRATED_FROM_ENTRY_ID,
     CONF_RX_EVENT,
     CONF_SENSOR_AUTO_OFF_SEC,
     CONF_SENSOR_NAME,
@@ -55,8 +57,16 @@ from .const import (
     DOMAIN,
     EVENT_LEARNED_CODE,
     LEARNING_TIMEOUT,
+    LEGACY_DOMAINS,
+    MIGRATE_ACTION_ALL,
+    MIGRATE_ACTION_CREATE_NEW,
     SENSOR_TYPE_BINARY,
     SENSOR_TYPE_SENSOR,
+)
+from .migration import (
+    build_migrated_entry_payload,
+    format_legacy_entries_summary,
+    get_legacy_entries,
 )
 
 ACTION_ADD_ANOTHER = "Add Another Button"
@@ -132,11 +142,19 @@ class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
         self._new_device_name: str = DEFAULT_DEVICE_NAME
         self._new_device_retries: int = DEFAULT_TX_RETRIES
         self._new_device_delay: int = DEFAULT_TX_DELAY_MS
+        self._skip_migration: bool = False
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Handle the initial step."""
+        if (
+            user_input is None
+            and not self._skip_migration
+            and get_legacy_entries(self.hass)
+        ):
+            return await self.async_step_migrate()
+
         if user_input is not None:
             self._new_device_name = user_input[CONF_DEVICE_NAME].strip() or DEFAULT_DEVICE_NAME
             self._new_device_retries = user_input.get(
@@ -222,6 +240,82 @@ class RFDevicesConfigFlow(ConfigFlow, domain=DOMAIN):
                 transceiver_entity=transceiver_entity,
             ),
             errors=errors,
+        )
+
+    async def async_step_integration_discovery(
+        self, discovery_info: dict[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle automatic discovery of legacy rf_entities / rf_devices entries."""
+        if self._async_in_progress():
+            return self.async_abort(reason="already_in_progress")
+        if not get_legacy_entries(self.hass):
+            return self.async_abort(reason="no_legacy_entries")
+        return await self.async_step_migrate()
+
+    async def async_step_import(
+        self, import_data: dict[str, Any]
+    ) -> ConfigFlowResult:
+        """Import a single legacy config entry into rf_bridge_devices."""
+        legacy_entry_id = import_data.get(CONF_MIGRATED_FROM_ENTRY_ID)
+        if not legacy_entry_id:
+            return self.async_abort(reason="no_legacy_entries")
+
+        legacy_entry = self.hass.config_entries.async_get_entry(str(legacy_entry_id))
+        if legacy_entry is None or legacy_entry.domain not in LEGACY_DOMAINS:
+            return self.async_abort(reason="no_legacy_entries")
+
+        title, data, options = build_migrated_entry_payload(legacy_entry)
+        return self.async_create_entry(title=title, data=data, options=options)
+
+    async def async_step_migrate(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Offer one-click in-place migration of legacy RF devices."""
+        legacy_entries = get_legacy_entries(self.hass)
+        if not legacy_entries:
+            return self.async_abort(reason="no_legacy_entries")
+
+        if user_input is not None:
+            if user_input["migrate_action"] == MIGRATE_ACTION_CREATE_NEW:
+                self._skip_migration = True
+                return await self.async_step_user()
+
+            for extra_entry in legacy_entries[:-1]:
+                await self.hass.config_entries.flow.async_init(
+                    DOMAIN,
+                    context={"source": SOURCE_IMPORT},
+                    data={CONF_MIGRATED_FROM_ENTRY_ID: extra_entry.entry_id},
+                )
+
+            title, data, options = build_migrated_entry_payload(legacy_entries[-1])
+            return self.async_create_entry(title=title, data=data, options=options)
+
+        migrate_actions = [
+            SelectOptionDict(
+                value=MIGRATE_ACTION_ALL,
+                label="Migrate all existing RF devices (Recommended)",
+            ),
+            SelectOptionDict(
+                value=MIGRATE_ACTION_CREATE_NEW,
+                label="Skip and create a new RF device",
+            ),
+        ]
+        schema = vol.Schema(
+            {
+                vol.Required("migrate_action", default=MIGRATE_ACTION_ALL): SelectSelector(
+                    SelectSelectorConfig(
+                        options=migrate_actions, mode=SelectSelectorMode.LIST
+                    )
+                )
+            }
+        )
+        return self.async_show_form(
+            step_id="migrate",
+            data_schema=schema,
+            description_placeholders={
+                "count": str(len(legacy_entries)),
+                "devices": format_legacy_entries_summary(legacy_entries),
+            },
         )
 
     @staticmethod

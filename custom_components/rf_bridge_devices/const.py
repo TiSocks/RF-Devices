@@ -50,3 +50,9 @@ CUSTOM_BRIDGE_OPTION: Final = "Custom"
 # Learning & internal events
 LEARNING_TIMEOUT: Final = 30
 EVENT_LEARNED_CODE: Final = "rf_bridge_devices_learned_code"
+
+# Legacy domain migration
+LEGACY_DOMAINS: Final[tuple[str, ...]] = ("rf_entities", "rf_devices")
+CONF_MIGRATED_FROM_ENTRY_ID: Final = "_migrated_from_entry_id"
+MIGRATE_ACTION_ALL: Final = "migrate_all"
+MIGRATE_ACTION_CREATE_NEW: Final = "create_new"
